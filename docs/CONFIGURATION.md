@@ -142,9 +142,28 @@ Mirroring, downloads and exit-IP checks use [httpcloak](https://github.com/sarda
 
 | Variable | Default | Description |
 |---|---|---|
-| `CF_TLS_PROFILE` | auto | httpcloak preset name. Auto selects `firefox-latest` for Camoufox and `chrome-latest` for Chromium. Examples: `firefox-148`, `firefox-latest-linux`, `chrome-latest`. |
+| `CF_HTTP_CLIENT` | `httpcloak` | Transport for the fast path, downloads, exit-IP checks and mirroring: `httpcloak` (default, unchanged) or `mimicry` (opt-in). |
+| `CF_TLS_PROFILE` | auto | With `httpcloak`: preset name; auto selects `firefox-latest` for Camoufox and `chrome-latest` for Chromium. Examples: `firefox-148`, `firefox-latest-linux`, `chrome-latest`. With `mimicry`: profile mapping below. |
 
 The selected profile is paired with headers and User-Agent from the cleared browser session; httpcloak runs in TLS-only header mode so the browser's fetched headers are preserved while its TLS/HTTP2 fingerprint is applied.
+
+### Mimicry transport (opt-in)
+
+Set `CF_HTTP_CLIENT=mimicry` to send fast-path, download, exit-IP and mirror requests through [mimicry](https://github.com/roachadam/mimicry) instead of httpcloak. The default stays httpcloak.
+
+What mimicry adds: current Firefox 162 TLS/HTTP2 (matching real Firefox 162 JA4), real HTTP/3 after `Alt-Svc` (httpcloak in this repo stays on HTTP/2), and browser-default header sets/ordering while the repo's User-Agent, Cookie and client-hint headers still override them. Mimicry's own cookie jar is disabled; the repo sends cookies explicitly.
+
+`CF_TLS_PROFILE` mapping with mimicry:
+
+| Input | Mimicry profile |
+|---|---|
+| `firefox-latest`, `chrome-latest` | newest Firefox/Chrome for the host OS (`linux` in Docker) |
+| `firefox-latest-linux` / `-macos` / `-windows` | newest Firefox for that platform |
+| `chrome-latest-linux` / `-macos` / `-windows` | newest Chrome for that platform |
+| `firefox-162-linux`, `chrome-158-windows`, ... | direct mimicry profile name (`profiles.ByName`) |
+| version-pinned httpcloak name (`firefox-148`, `chrome-158`) | exact platform match only; otherwise startup fails with an error |
+
+Known gaps versus httpcloak: no TLS-only/no-default-headers mode (browser defaults are filled and ordered), no cookie jar, no `ForceHTTP1`/`DisableECH`/`InsecureSkipVerify` options (private CAs use `RootCAs` or `VerifyConnection`), no HTTP/1.1 header list for customized navigations (plain-HTTP fast paths fall back to the browser), and non-GET methods are sent as a page `fetch()` because browsers only navigate with GET/HEAD. Mimicry also uses slightly more memory (~1 MB peak RSS in benchmarks).
 
 ## Proxies and relay
 

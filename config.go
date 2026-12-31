@@ -47,6 +47,7 @@ type Config struct {
 	LogLevel              string
 	Logger                *slog.Logger
 	TLSProfile            string
+	HTTPClient            string
 	SSRFAllowCIDRs        []string
 	// DashboardHistoryFile enables the persistent JSONL request history when non-empty.
 	DashboardHistoryFile      string
@@ -92,6 +93,7 @@ func DefaultConfig() Config {
 		DownloadTimeout:           60 * time.Second,
 		LogLevel:                  envStr("CF_LOG_LEVEL", "info"),
 		TLSProfile:                envStr("CF_TLS_PROFILE", ""),
+		HTTPClient:                envStr("CF_HTTP_CLIENT", "httpcloak"),
 		SSRFAllowCIDRs:            envList("CF_SSRF_ALLOW_CIDRS"),
 		DashboardHistoryFile:      envStr("CF_DASHBOARD_HISTORY_FILE", ""),
 		DashboardHistoryMaxBytes:  int64(envFloat("CF_DASHBOARD_HISTORY_MAX_BYTES", float64(DefaultDashboardHistoryMaxBytes))),

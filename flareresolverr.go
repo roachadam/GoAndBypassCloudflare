@@ -220,7 +220,7 @@ func writeFlareError(c *fiber.Ctx, start time.Time, message string) error {
 
 func (s *Server) flareUserAgent() string {
 	preset := tlsPresetForConfig(s.cfg)
-	if strings.Contains(preset, "chrome") {
+	if presetIsChromium(preset) {
 		return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
 	}
 	return "Mozilla/5.0 (X11; Linux x86_64; rv:159.0) Gecko/20100101 Firefox/159.0"

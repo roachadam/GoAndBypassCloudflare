@@ -111,7 +111,7 @@ func NewRequestMirror(cfg Config, bypasser BypassService) *RequestMirror {
 			targetProxy = relayURL
 			release = func() { m.relays.Release(proxy) }
 		}
-		client, err := newMirrorHTTPClient(targetProxy, timeout, m.cfg.MirrorFollowRedirects, m.preset)
+		client, err := newHTTPClientForConfig(m.cfg, targetProxy, timeout, m.cfg.MirrorFollowRedirects, m.preset)
 		if err != nil {
 			if release != nil {
 				release()
@@ -124,10 +124,6 @@ func NewRequestMirror(cfg Config, bypasser BypassService) *RequestMirror {
 		return client, nil
 	}
 	return m
-}
-
-func newMirrorHTTPClient(proxy string, timeout time.Duration, followRedirects bool, preset string) (mirrorDoer, error) {
-	return newHTTPClientWithPreset(proxy, timeout, followRedirects, preset)
 }
 
 // MergeCookies merges client cookies with Cloudflare cookies, with CF values taking priority.
