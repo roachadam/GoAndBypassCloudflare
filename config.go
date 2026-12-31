@@ -180,6 +180,35 @@ func chromeHeaders(locale string, hints *ClientHints) [][2]string {
 	)
 }
 
+// identityHeaders are the headers mimicry cannot know, for a request it
+// makes: the solving browser's client hints (Chromium only) and the
+// configured locale's Accept-Language. mimicry supplies every other header
+// of the request, in the browser's order, from its captures.
+func identityHeaders(locale string, hints *ClientHints) [][2]string {
+	var out [][2]string
+	if hints.valid() {
+		out = append(out,
+			[2]string{"Sec-Ch-Ua", hints.Brands},
+			[2]string{"Sec-Ch-Ua-Mobile", hints.Mobile},
+			[2]string{"Sec-Ch-Ua-Platform", hints.Platform},
+		)
+	}
+	return append(out, [2]string{"Accept-Language", AcceptLanguage(locale)})
+}
+
+// browserHeaders is the header set a request carries besides its User-Agent
+// and Cookie: the hand-written navigation set for httpcloak, or only
+// identityHeaders for mimicry, which generates the rest.
+func browserHeaders(cfg Config, chromium bool, locale string, hints *ClientHints) [][2]string {
+	if httpClientKind(cfg) == "mimicry" {
+		return identityHeaders(locale, hints)
+	}
+	if chromium {
+		return chromeHeaders(locale, hints)
+	}
+	return firefoxHeaders(locale)
+}
+
 func firefoxHeaders(locale string) [][2]string {
 	return [][2]string{
 		{"Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"},

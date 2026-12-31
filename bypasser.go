@@ -932,13 +932,7 @@ func (b *CFBypasser) tryHTTPFastPath(ctx context.Context, rawURL, proxy string, 
 		}
 	}
 	req.Header.Set("User-Agent", ua)
-	var headerSet [][2]string
-	if chromeStyle {
-		headerSet = chromeHeaders(b.cfg.Locale, cachedHints)
-	} else {
-		headerSet = firefoxHeaders(b.cfg.Locale)
-	}
-	for _, h := range headerSet {
+	for _, h := range browserHeaders(b.cfg, chromeStyle, b.cfg.Locale, cachedHints) {
 		req.Header.Set(h[0], h[1])
 	}
 	if len(cachedCookies) > 0 {

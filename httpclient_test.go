@@ -637,6 +637,41 @@ func TestMimicryDoerProxy(t *testing.T) {
 	}
 }
 
+// With mimicry, requests carry only what mimicry can't know (client hints,
+// Accept-Language); httpcloak keeps the hand-written navigation sets.
+func TestBrowserHeadersByClient(t *testing.T) {
+	hints := &ClientHints{Brands: `"Chromium";v="159", "Not/A)Brand";v="8"`, Mobile: "?0", Platform: `"Linux"`}
+	names := func(list [][2]string) string {
+		var out []string
+		for _, pair := range list {
+			out = append(out, pair[0])
+		}
+		return strings.Join(out, ",")
+	}
+	mim := Config{HTTPClient: "mimicry"}
+	if got := names(browserHeaders(mim, true, "de-DE", hints)); got != "Sec-Ch-Ua,Sec-Ch-Ua-Mobile,Sec-Ch-Ua-Platform,Accept-Language" {
+		t.Fatalf("mimicry chrome headers = %s", got)
+	}
+	if got := names(browserHeaders(mim, false, "de-DE", nil)); got != "Accept-Language" {
+		t.Fatalf("mimicry firefox headers = %s", got)
+	}
+	cloak := Config{HTTPClient: "httpcloak"}
+	if got, want := names(browserHeaders(cloak, true, "de-DE", hints)), names(chromeHeaders("de-DE", hints)); got != want {
+		t.Fatalf("httpcloak chrome headers = %s, want %s", got, want)
+	}
+	if got, want := names(browserHeaders(cloak, false, "de-DE", nil)), names(firefoxHeaders("de-DE")); got != want {
+		t.Fatalf("httpcloak firefox headers = %s, want %s", got, want)
+	}
+
+	out := prepareMirrorHeadersFor(mim, http.Header{"X-Custom": {"keep"}}, &BrowserData{UserAgent: "UA", ClientHints: hints}, "de-DE", "chrome-latest")
+	if out.Get("Sec-Fetch-Mode") != "" || out.Get("Accept") != "" || out.Get("Upgrade-Insecure-Requests") != "" {
+		t.Fatalf("mimicry mirror headers should leave the browser set to mimicry: %v", out)
+	}
+	if out.Get("Sec-Ch-Ua") != hints.Brands || out.Get("Accept-Language") != "de-DE,de;q=0.9" || out.Get("X-Custom") != "keep" || out.Get("User-Agent") != "UA" {
+		t.Fatalf("mimicry mirror identity headers = %v", out)
+	}
+}
+
 func TestHTTPFastPathMimicry(t *testing.T) {
 	got := make(chan http.Header, 1)
 	var seenCookie string

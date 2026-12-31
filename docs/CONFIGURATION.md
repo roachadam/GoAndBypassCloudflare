@@ -151,7 +151,7 @@ The selected profile is paired with headers and User-Agent from the cleared brow
 
 Set `CF_HTTP_CLIENT=mimicry` to send fast-path, download, exit-IP and mirror requests through [mimicry](https://github.com/roachadam/mimicry) instead of httpcloak. The default stays httpcloak.
 
-What mimicry adds: current Firefox 162 TLS/HTTP2 (matching real Firefox 162 JA4), real HTTP/3 after `Alt-Svc` (httpcloak in this repo stays on HTTP/2), and browser-default header sets/ordering while the repo's User-Agent, Cookie and client-hint headers still override them. Mimicry's own cookie jar is disabled; the repo sends cookies explicitly.
+What mimicry adds: current Firefox 162 TLS/HTTP2 (matching real Firefox 162 JA4), real HTTP/3 after `Alt-Svc` (httpcloak in this repo stays on HTTP/2), and each request's full header set in the browser's order, generated from captures of the real browser. With mimicry the repo's hand-written header lists are not sent: requests carry only what mimicry can't know (the solving browser's User-Agent and client hints, the locale's `Accept-Language`, cookies) and, for the mirror, the client's own headers, which win over mimicry's. Mimicry's own cookie jar is disabled; the repo sends cookies explicitly.
 
 `CF_TLS_PROFILE` mapping with mimicry:
 
@@ -163,7 +163,7 @@ What mimicry adds: current Firefox 162 TLS/HTTP2 (matching real Firefox 162 JA4)
 | `firefox-162-linux`, `chrome-158-windows`, ... | direct mimicry profile name (`profiles.ByName`) |
 | version-pinned httpcloak name (`firefox-148`, `chrome-158`) | exact platform match only; otherwise startup fails with an error |
 
-Known gaps versus httpcloak: no TLS-only/no-default-headers mode (browser defaults are filled and ordered), no cookie jar, no `ForceHTTP1`/`DisableECH`/`InsecureSkipVerify` options (private CAs use `RootCAs` or `VerifyConnection`), no HTTP/1.1 header list for customized navigations (plain-HTTP fast paths fall back to the browser), and non-GET methods are sent as a page `fetch()` because browsers only navigate with GET/HEAD. Mimicry also uses slightly more memory (~1 MB peak RSS in benchmarks).
+Known gaps versus httpcloak: no `ForceHTTP1`/`DisableECH`/`InsecureSkipVerify` options (private CAs use `RootCAs` or `VerifyConnection`), and plain-`http://` fast paths fall back to the browser (mimicry has no measured HTTP/1.1 navigation to send). Mirrored GET/HEAD requests go as navigations, other methods as a page's `fetch()`, since browsers only navigate with GET/HEAD. Mimicry also uses slightly more memory (~1 MB peak RSS in benchmarks).
 
 ## Proxies and relay
 
