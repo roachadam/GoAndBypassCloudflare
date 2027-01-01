@@ -11,7 +11,7 @@ require (
 	github.com/gorilla/websocket v1.5.3
 	github.com/klauspost/compress v1.20.5
 	github.com/mattn/go-runewidth v0.0.16
-	github.com/roachadam/mimicry v0.8.0
+	github.com/roachadam/mimicry v0.9.0
 	github.com/sardanioss/httpcloak v1.7.4
 )
 

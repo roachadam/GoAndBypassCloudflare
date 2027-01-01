@@ -58,8 +58,8 @@ github.com/muesli/termenv v0.16.0/go.mod h1:ZRfOIKPFDYQoDFF4Olj7/QJbW60Ol/kL1pU3
 github.com/rivo/uniseg v0.2.0/go.mod h1:J6wj4VEh+S6ZtnVlnTBMWIodfgj8LQOQFoIToxlJtxc=
 github.com/rivo/uniseg v0.4.7 h1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=
 github.com/rivo/uniseg v0.4.7/go.mod h1:FN3SvrM+Zdj16jyLfmOkMNblXMcoc8DfTHruCPUcx88=
-github.com/roachadam/mimicry v0.8.0 h1:md4gQAnxG8bICmGhONdWk2Yk4Ryp0vExy4F/ZspY54A=
-github.com/roachadam/mimicry v0.8.0/go.mod h1:ARTOuMgyf+ixD43wMPQmCqWzbHzA/ChUx1b3WErxS9Q=
+github.com/roachadam/mimicry v0.9.0 h1:nIqpLqawmDeUTn/tQAZKCba1BtjpZkgOCbne72AyhKE=
+github.com/roachadam/mimicry v0.9.0/go.mod h1:ARTOuMgyf+ixD43wMPQmCqWzbHzA/ChUx1b3WErxS9Q=
 github.com/roachadam/utls v1.8.4 h1:aa/Hm8JlZGsJ9rBw0CKnFr0o34NN+seuAlLIUYbAtPk=
 github.com/roachadam/utls v1.8.4/go.mod h1:cw4RGwr8e4P6h3wvp0ZkA+k5N59c947JnmEQbN1vBaM=
 github.com/sardanioss/http v1.2.0 h1:Zq3uxnYDLeugTvaYaCzR3Tp1qDERbA2pHgkkFWRuETs=
