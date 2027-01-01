@@ -273,6 +273,13 @@ CLI flags:
 
 Browser selection order: `CF_BROWSER_PATH`, then `CAMOUFOX_BINARY_PATH` / `CAMOUFOX_EXECUTABLE`, then `/opt/camoufox`, `CAMOUFOX_INSTALL_DIR` and the Camoufox cache directory. Camoufox is the default; mirroring automatically uses the matching Firefox TLS profile, or the Chrome profile when Chromium is selected. `CF_TLS_PROFILE` overrides the preset.
 
+HTTP transport for the fast path, downloads, exit-IP checks and mirroring (default behaviour is unchanged):
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `CF_HTTP_CLIENT` | `httpcloak` | `httpcloak` (default) or `mimicry` (opt-in). Mimicry uses released [mimicry](https://github.com/roachadam/mimicry) browser captures: current Firefox 162 TLS/HTTP2 (httpcloak's `firefox-latest` is Firefox 148), real HTTP/3 after `Alt-Svc`, and browser-default header sets with ordering while request headers (User-Agent, Cookie, client hints) still override them. Cookies are sent explicitly (mimicry's jar is off). It has no `ForceHTTP1`/`DisableECH`/`InsecureSkipVerify` options (use `RootCAs` or `VerifyConnection` for private CAs), and refuses customized plain-HTTP requests and some unmeasured method/profile combinations instead of guessing. |
+| `CF_TLS_PROFILE` | auto | With `httpcloak`: an httpcloak preset name (`firefox-148`, `firefox-latest-linux`, `chrome-latest`). With `mimicry`: a mimicry profile name (`firefox-162-linux`) directly, or an httpcloak-style `firefox-latest`/`chrome-latest` (plus `-windows`/`-linux`/`-macos`, defaulting to the host OS) mapped to the newest mimicry profile for that platform. A version-pinned preset maps only to an exact mimicry profile (`chrome-158-linux`); otherwise startup fails with a clear error rather than silently falling back. |
+
 Environment variables, caching, proxies, timeouts and other options are documented in [docs/CONFIGURATION.md](docs/CONFIGURATION.md). If your local DNS returns FakeIP/private addresses (for example OpenWrt Podkop/sing-box `198.18.0.0/15`), allow only those trusted CIDRs with `CF_SSRF_ALLOW_CIDRS`; the default remains fail-closed. If Camoufox startup is slow on a loaded host, increase `CF_BROWSER_STARTUP_TIMEOUT` (for example `120`). Mirroring follows redirects by default; disable it with `CF_MIRROR_FOLLOW_REDIRECTS=false`. Browser requests, HTTP fast paths, file downloads and egress-IP checks also follow redirects.
 
 ## Logging and tests

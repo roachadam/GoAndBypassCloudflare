@@ -47,6 +47,7 @@ type Config struct {
 	LogLevel              string
 	Logger                *slog.Logger
 	TLSProfile            string
+	HTTPClient            string
 	SSRFAllowCIDRs        []string
 	// DashboardHistoryFile enables the persistent JSONL request history when non-empty.
 	DashboardHistoryFile      string
@@ -92,6 +93,7 @@ func DefaultConfig() Config {
 		DownloadTimeout:           60 * time.Second,
 		LogLevel:                  envStr("CF_LOG_LEVEL", "info"),
 		TLSProfile:                envStr("CF_TLS_PROFILE", ""),
+		HTTPClient:                envStr("CF_HTTP_CLIENT", "httpcloak"),
 		SSRFAllowCIDRs:            envList("CF_SSRF_ALLOW_CIDRS"),
 		DashboardHistoryFile:      envStr("CF_DASHBOARD_HISTORY_FILE", ""),
 		DashboardHistoryMaxBytes:  int64(envFloat("CF_DASHBOARD_HISTORY_MAX_BYTES", float64(DefaultDashboardHistoryMaxBytes))),
@@ -176,6 +178,35 @@ func chromeHeaders(locale string, hints *ClientHints) [][2]string {
 		[2]string{"Accept-Language", AcceptLanguage(locale)},
 		[2]string{"Priority", "u=0, i"},
 	)
+}
+
+// identityHeaders are the headers mimicry cannot know, for a request it
+// makes: the solving browser's client hints (Chromium only) and the
+// configured locale's Accept-Language. mimicry supplies every other header
+// of the request, in the browser's order, from its captures.
+func identityHeaders(locale string, hints *ClientHints) [][2]string {
+	var out [][2]string
+	if hints.valid() {
+		out = append(out,
+			[2]string{"Sec-Ch-Ua", hints.Brands},
+			[2]string{"Sec-Ch-Ua-Mobile", hints.Mobile},
+			[2]string{"Sec-Ch-Ua-Platform", hints.Platform},
+		)
+	}
+	return append(out, [2]string{"Accept-Language", AcceptLanguage(locale)})
+}
+
+// browserHeaders is the header set a request carries besides its User-Agent
+// and Cookie: the hand-written navigation set for httpcloak, or only
+// identityHeaders for mimicry, which generates the rest.
+func browserHeaders(cfg Config, chromium bool, locale string, hints *ClientHints) [][2]string {
+	if httpClientKind(cfg) == "mimicry" {
+		return identityHeaders(locale, hints)
+	}
+	if chromium {
+		return chromeHeaders(locale, hints)
+	}
+	return firefoxHeaders(locale)
 }
 
 func firefoxHeaders(locale string) [][2]string {

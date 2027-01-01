@@ -142,9 +142,28 @@ Mirroring, downloads and exit-IP checks use [httpcloak](https://github.com/sarda
 
 | Variable | Default | Description |
 |---|---|---|
-| `CF_TLS_PROFILE` | auto | httpcloak preset name. Auto selects `firefox-latest` for Camoufox and `chrome-latest` for Chromium. Examples: `firefox-148`, `firefox-latest-linux`, `chrome-latest`. |
+| `CF_HTTP_CLIENT` | `httpcloak` | Transport for the fast path, downloads, exit-IP checks and mirroring: `httpcloak` (default, unchanged) or `mimicry` (opt-in). |
+| `CF_TLS_PROFILE` | auto | With `httpcloak`: preset name; auto selects `firefox-latest` for Camoufox and `chrome-latest` for Chromium. Examples: `firefox-148`, `firefox-latest-linux`, `chrome-latest`. With `mimicry`: profile mapping below. |
 
 The selected profile is paired with headers and User-Agent from the cleared browser session; httpcloak runs in TLS-only header mode so the browser's fetched headers are preserved while its TLS/HTTP2 fingerprint is applied.
+
+### Mimicry transport (opt-in)
+
+Set `CF_HTTP_CLIENT=mimicry` to send fast-path, download, exit-IP and mirror requests through [mimicry](https://github.com/roachadam/mimicry) instead of httpcloak. The default stays httpcloak.
+
+What mimicry adds: current Firefox 162 TLS/HTTP2 (matching real Firefox 162 JA4), real HTTP/3 after `Alt-Svc` (httpcloak in this repo stays on HTTP/2), and each request's full header set in the browser's order, generated from captures of the real browser. With mimicry the repo's hand-written header lists are not sent: requests carry only what mimicry can't know (the solving browser's User-Agent and client hints, the locale's `Accept-Language`, cookies) and, for the mirror, the client's own headers, which win over mimicry's. Mimicry's own cookie jar is disabled; the repo sends cookies explicitly.
+
+`CF_TLS_PROFILE` mapping with mimicry:
+
+| Input | Mimicry profile |
+|---|---|
+| `firefox-latest`, `chrome-latest` | newest Firefox/Chrome for the host OS (`linux` in Docker) |
+| `firefox-latest-linux` / `-macos` / `-windows` | newest Firefox for that platform |
+| `chrome-latest-linux` / `-macos` / `-windows` | newest Chrome for that platform |
+| `firefox-162-linux`, `chrome-158-windows`, ... | direct mimicry profile name (`profiles.ByName`) |
+| version-pinned httpcloak name (`firefox-148`, `chrome-158`) | exact platform match only; otherwise startup fails with an error |
+
+Known gaps versus httpcloak: no `ForceHTTP1`/`DisableECH`/`InsecureSkipVerify` options (private CAs use `RootCAs` or `VerifyConnection`), and plain-`http://` fast paths fall back to the browser (mimicry has no measured HTTP/1.1 navigation to send). Mirrored GET/HEAD requests go as navigations, other methods as a page's `fetch()`, since browsers only navigate with GET/HEAD. Mimicry also uses slightly more memory (~1 MB peak RSS in benchmarks).
 
 ## Proxies and relay
 

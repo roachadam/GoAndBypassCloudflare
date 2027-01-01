@@ -111,7 +111,7 @@ func NewRequestMirror(cfg Config, bypasser BypassService) *RequestMirror {
 			targetProxy = relayURL
 			release = func() { m.relays.Release(proxy) }
 		}
-		client, err := newMirrorHTTPClient(targetProxy, timeout, m.cfg.MirrorFollowRedirects, m.preset)
+		client, err := newHTTPClientForConfig(m.cfg, targetProxy, timeout, m.cfg.MirrorFollowRedirects, m.preset)
 		if err != nil {
 			if release != nil {
 				release()
@@ -124,10 +124,6 @@ func NewRequestMirror(cfg Config, bypasser BypassService) *RequestMirror {
 		return client, nil
 	}
 	return m
-}
-
-func newMirrorHTTPClient(proxy string, timeout time.Duration, followRedirects bool, preset string) (mirrorDoer, error) {
-	return newHTTPClientWithPreset(proxy, timeout, followRedirects, preset)
 }
 
 // MergeCookies merges client cookies with Cloudflare cookies, with CF values taking priority.
@@ -189,6 +185,16 @@ func PrepareMirrorHeaders(headers http.Header, cfData *BrowserData) http.Header 
 }
 
 func prepareMirrorHeaders(headers http.Header, cfData *BrowserData, locale string, preset ...string) http.Header {
+	profile := "firefox-latest"
+	if len(preset) > 0 && preset[0] != "" {
+		profile = preset[0]
+	}
+	return prepareMirrorHeadersFor(Config{}, headers, cfData, locale, profile)
+}
+
+// prepareMirrorHeadersFor is prepareMirrorHeaders for cfg's HTTP client: the
+// client's own headers win, then browserHeaders fills what they lack.
+func prepareMirrorHeadersFor(cfg Config, headers http.Header, cfData *BrowserData, locale, profile string) http.Header {
 	clean := stripMirrorHeaders(headers)
 	clean.Set("User-Agent", cfData.UserAgent)
 	clean.Del("Host")
@@ -201,15 +207,8 @@ func prepareMirrorHeaders(headers http.Header, cfData *BrowserData, locale strin
 	if locale == "" {
 		locale = "en-US"
 	}
-	profile := "firefox-latest"
-	if len(preset) > 0 && preset[0] != "" {
-		profile = preset[0]
-	}
-	headerSet := chromeHeaders(locale, cfData.ClientHints)
-	if strings.HasPrefix(strings.ToLower(profile), "firefox") {
-		headerSet = firefoxHeaders(locale)
-	}
-	for _, pair := range headerSet {
+	chromium := !strings.HasPrefix(strings.ToLower(profile), "firefox")
+	for _, pair := range browserHeaders(cfg, chromium, locale, cfData.ClientHints) {
 		if clean.Get(pair[0]) == "" {
 			clean.Set(pair[0], pair[1])
 		}
@@ -397,7 +396,7 @@ func (m *RequestMirror) MirrorRequest(ctx context.Context, input MirrorInput) (*
 			}
 			continue
 		}
-		prepared := prepareMirrorHeaders(input.Headers, cfData, m.cfg.Locale, m.preset)
+		prepared := prepareMirrorHeadersFor(m.cfg, input.Headers, cfData, m.cfg.Locale, m.preset)
 		var session mirrorDoer
 		if reuse {
 			session, _, err = m.getSession(input.Hostname, input.Proxy)

@@ -110,6 +110,9 @@ type CFBypasser struct {
 
 // NewCFBypasser constructs a bypasser. Call Start before sending requests.
 func NewCFBypasser(cfg Config, opts ...PoolOption) (*CFBypasser, error) {
+	if err := validateHTTPClientConfig(cfg); err != nil {
+		return nil, err
+	}
 	pool, err := NewBrowserPool(cfg, opts...)
 	if err != nil {
 		return nil, err
@@ -272,7 +275,7 @@ func (b *CFBypasser) getExitIP(ctx context.Context, proxy string) string {
 			targetProxy = proxy
 		}
 	}
-	sess, err := newHTTPClientWithPreset(targetProxy, b.cfg.IPCheckTimeout, true, tlsPresetForConfig(b.cfg))
+	sess, err := newHTTPClientForConfig(b.cfg, targetProxy, b.cfg.IPCheckTimeout, true, tlsPresetForConfig(b.cfg))
 	if err != nil {
 		return ""
 	}
@@ -551,7 +554,7 @@ func decodeBody(body []byte, encoding string) []byte {
 func (b *CFBypasser) download(ctx context.Context, rawURL string, cookies map[string]string, userAgent, proxyServer, referer string) (*downloadResult, error) {
 	start := time.Now()
 	b.log(ctx, slog.LevelDebug, "downloading redirected file", "url", sanitizeURLForLog(rawURL))
-	sess, err := newHTTPClientWithPreset(proxyServer, b.cfg.DownloadTimeout, true, tlsPresetForConfig(b.cfg))
+	sess, err := newHTTPClientForConfig(b.cfg, proxyServer, b.cfg.DownloadTimeout, true, tlsPresetForConfig(b.cfg))
 	if err != nil {
 		return nil, err
 	}
@@ -573,8 +576,8 @@ func (b *CFBypasser) download(ctx context.Context, rawURL string, cookies map[st
 	}
 	var resp *fhttp.Response
 	finalURL := rawURL
-	if hd, ok := sess.(*httpcloakDoer); ok {
-		resp, finalURL, err = hd.doWithFinalURL(req)
+	if fd, ok := sess.(finalURLDoer); ok {
+		resp, finalURL, err = fd.doWithFinalURL(req)
 	} else {
 		resp, err = sess.Do(req)
 	}
@@ -892,7 +895,7 @@ func (b *CFBypasser) tryHTTPFastPath(ctx context.Context, rawURL, proxy string, 
 	if proxy == "" {
 		b.fastMu.Lock()
 		if b.fastDoer == nil {
-			created, err := newHTTPClientWithPreset("", timeout, true, preset)
+			created, err := newHTTPClientForConfig(b.cfg, "", timeout, true, preset)
 			if err == nil {
 				b.fastDoer = created
 			}
@@ -903,7 +906,7 @@ func (b *CFBypasser) tryHTTPFastPath(ctx context.Context, rawURL, proxy string, 
 			return nil, false
 		}
 	} else {
-		created, err := newHTTPClientWithPreset(proxyServer, timeout, true, preset)
+		created, err := newHTTPClientForConfig(b.cfg, proxyServer, timeout, true, preset)
 		if err != nil {
 			return nil, false
 		}
@@ -919,7 +922,7 @@ func (b *CFBypasser) tryHTTPFastPath(ctx context.Context, rawURL, proxy string, 
 	if err != nil {
 		return nil, false
 	}
-	chromeStyle := strings.Contains(strings.ToLower(preset), "chrome")
+	chromeStyle := presetIsChromium(preset)
 	ua := strings.TrimSpace(cachedUA)
 	if ua == "" {
 		if chromeStyle {
@@ -929,13 +932,7 @@ func (b *CFBypasser) tryHTTPFastPath(ctx context.Context, rawURL, proxy string, 
 		}
 	}
 	req.Header.Set("User-Agent", ua)
-	var headerSet [][2]string
-	if chromeStyle {
-		headerSet = chromeHeaders(b.cfg.Locale, cachedHints)
-	} else {
-		headerSet = firefoxHeaders(b.cfg.Locale)
-	}
-	for _, h := range headerSet {
+	for _, h := range browserHeaders(b.cfg, chromeStyle, b.cfg.Locale, cachedHints) {
 		req.Header.Set(h[0], h[1])
 	}
 	if len(cachedCookies) > 0 {
@@ -943,8 +940,8 @@ func (b *CFBypasser) tryHTTPFastPath(ctx context.Context, rawURL, proxy string, 
 	}
 	var resp *fhttp.Response
 	finalURL := rawURL
-	if hd, ok := doer.(*httpcloakDoer); ok {
-		resp, finalURL, err = hd.doWithFinalURL(req)
+	if fd, ok := doer.(finalURLDoer); ok {
+		resp, finalURL, err = fd.doWithFinalURL(req)
 	} else {
 		resp, err = doer.Do(req)
 	}
